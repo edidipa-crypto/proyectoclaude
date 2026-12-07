@@ -61,6 +61,10 @@ export function clientDocument(c: Client) {
   return c.idType === "NIT" ? `NIT ${formatNit(c.idNumber, c.dv)}` : `CC ${formatNit(c.idNumber)}`;
 }
 
+export async function getServiceRates() {
+  return (await db()).services;
+}
+
 export async function getClients() {
   return (await db()).clients;
 }

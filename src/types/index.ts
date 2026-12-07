@@ -155,6 +155,8 @@ export interface ThirdPartyProvider {
   name: string;
   nit: string;
   type: ThirdPartyProviderType;
+  /** Emite factura electrónica (si no, se le hace documento soporte) */
+  electronicInvoice?: boolean;
   city: string;
   contact: string;
   phone: string;
@@ -225,7 +227,9 @@ export type ExpenseCategory =
   | "Honorarios"
   | "Seguridad social"
   | "Herramientas e insumos"
-  | "Publicidad";
+  | "Publicidad"
+  | "Impuestos"
+  | "Otros gastos";
 
 export interface Expense {
   id: string;
@@ -280,4 +284,12 @@ export interface Invoice {
   dueDate: string | null;
   payments: Payment[];
   message?: string;
+}
+
+/** Tarifa fija de un servicio del taller (lista de precios, sin IVA). */
+export interface ServiceRate {
+  id: string;
+  name: string;
+  price: number;
+  active: boolean;
 }

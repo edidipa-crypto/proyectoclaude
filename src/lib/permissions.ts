@@ -18,14 +18,15 @@ export type Section =
   | "expenses"
   | "users"
   | "import"
+  | "rates"
   /** Ver costos y márgenes (no es una página) */
   | "costs";
 
 const ACCESS: Record<Role, Section[]> = {
-  admin: ["dashboard", "technician", "work-orders", "clients", "inventory", "third-party", "billing", "receivables", "payables", "expenses", "users", "import", "costs"],
-  asesor: ["work-orders", "clients", "inventory", "third-party"],
+  admin: ["dashboard", "technician", "work-orders", "clients", "inventory", "third-party", "billing", "receivables", "payables", "expenses", "users", "import", "rates", "costs"],
+  asesor: ["work-orders", "rates", "clients", "inventory", "third-party"],
   tecnico: ["technician", "inventory"],
-  contabilidad: ["dashboard", "clients", "inventory", "third-party", "billing", "receivables", "payables", "expenses", "costs"],
+  contabilidad: ["dashboard", "rates", "clients", "inventory", "third-party", "billing", "receivables", "payables", "expenses", "costs"],
 };
 
 export function can(role: Role, section: Section): boolean {

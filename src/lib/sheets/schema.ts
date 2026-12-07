@@ -15,6 +15,7 @@ import type {
   Invoice,
   Payable,
   Payment,
+  ServiceRate,
   ThirdPartyJob,
   ThirdPartyProvider,
   Vehicle,
@@ -89,7 +90,7 @@ export const TABLES = {
   },
   providers: {
     tab: "Proveedores",
-    columns: [["id", "id", "text"], ["nombre", "name", "text"], ["nit", "nit", "text"], ["tipo", "type", "text"], ["ciudad", "city", "text"], ["contacto", "contact", "text"], ["telefono", "phone", "text"], ["plazo_dias", "paymentTermDays", "number"]],
+    columns: [["id", "id", "text"], ["nombre", "name", "text"], ["nit", "nit", "text"], ["tipo", "type", "text"], ["factura_electronica", "electronicInvoice", "bool"], ["ciudad", "city", "text"], ["contacto", "contact", "text"], ["telefono", "phone", "text"], ["plazo_dias", "paymentTermDays", "number"]],
   },
   thirdPartyJobs: {
     tab: "Trabajos_terceros",
@@ -121,6 +122,10 @@ export const TABLES = {
   expenses: {
     tab: "Gastos",
     columns: [["id", "id", "text"], ["fecha", "date", "text"], ["categoria", "category", "text"], ["descripcion", "description", "text"], ["valor", "amount", "number"]],
+  },
+  services: {
+    tab: "Tarifas",
+    columns: [["id", "id", "text"], ["servicio", "name", "text"], ["precio_sin_iva", "price", "number"], ["activo", "active", "bool"]],
   },
 } as const satisfies Record<string, Table>;
 
@@ -236,6 +241,7 @@ export function assemble(rows: TableRows): Database {
       .sort((a, b) => (b.issuedAt ?? "9999").localeCompare(a.issuedAt ?? "9999")),
     payables: (rows.payables as unknown as Payable[]).map((p) => ({ ...p, payments: payablePayments.get(p.id) ?? [] })).sort((a, b) => b.date.localeCompare(a.date)),
     expenses: (rows.expenses as unknown as Expense[]).slice().sort((a, b) => b.date.localeCompare(a.date)),
+    services: (rows.services as unknown as ServiceRate[]).slice().sort((a, b) => a.name.localeCompare(b.name, "es")),
   };
 }
 
@@ -258,5 +264,6 @@ export function disassemble(db: Database): TableRows {
     payables: db.payables.map(({ payments: _p, ...p }) => p),
     payablePayments: db.payables.flatMap((p) => p.payments.map((x) => ({ ...x, payableId: p.id }))),
     expenses: plain(db.expenses),
+    services: plain(db.services),
   };
 }

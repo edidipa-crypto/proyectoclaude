@@ -32,6 +32,7 @@ import type {
   WorkOrderPriority,
   WorkOrderRecord,
   WorkOrderStatus,
+  ServiceRate,
 } from "@/types";
 
 /** Precio de la hora de mano de obra (antes de IVA). */
@@ -53,6 +54,7 @@ export interface Database {
   invoices: Invoice[];
   payables: Payable[];
   expenses: Expense[];
+  services: ServiceRate[];
 }
 
 function random(seed: number) {
@@ -587,11 +589,17 @@ export function createSeed(today: string = todayBogota()): Database {
     vehicles: VEHICLES.map((v) => ({ ...v })),
     inventory,
     movements,
-    providers: PROVIDERS.map((p) => ({ ...p })),
+    providers: PROVIDERS.map((p) => ({ electronicInvoice: true, ...p })),
     thirdPartyJobs: thirdPartyJobs.sort((a, b) => b.sentAt.localeCompare(a.sentAt)),
     workOrders: workOrders.reverse(),
     invoices: invoices.reverse(),
     payables: payables.sort((a, b) => b.date.localeCompare(a.date)),
     expenses: expenses.sort((a, b) => b.date.localeCompare(a.date)),
+    services: [
+      { id: "sv-1", name: "Bajada y montada de culatas", price: 500_000, active: true },
+      { id: "sv-2", name: "Cambio de turbo", price: 1_000_000, active: true },
+      { id: "sv-3", name: "Reparación total motor", price: 6_500_000, active: true },
+      { id: "sv-4", name: "Servicio de escáner", price: 150_000, active: true },
+    ],
   };
 }
