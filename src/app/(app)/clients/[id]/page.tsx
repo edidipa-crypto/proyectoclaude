@@ -15,7 +15,8 @@ import { can } from "@/lib/permissions";
 import { userWithAccess } from "@/lib/session";
 import { formatCOP, formatDate, workOrderTotal } from "@/lib/utils";
 
-export default async function ClientPage({ params }: { params: { id: string } }) {
+export default async function ClientPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await userWithAccess("clients");
   if (!user) return <NoAccess />;
   const client = await getClient(params.id);

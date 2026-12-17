@@ -12,7 +12,8 @@ import { formatCOP, formatDate } from "@/lib/utils";
 
 export const metadata = { title: "Gastos · DieselPro" };
 
-export default async function ExpensesPage({ searchParams }: { searchParams: { mes?: string } }) {
+export default async function ExpensesPage(props: { searchParams: Promise<{ mes?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await userWithAccess("expenses");
   if (!user) return <NoAccess />;
   const months = lastMonths(today(), 6);

@@ -7,7 +7,7 @@ inventario con kárdex, terceros, facturación DIAN, cartera, cuentas por pagar 
 **Estado:** Fase 0 — todas las pantallas funcionan sobre **datos de prueba en memoria**
 (`src/lib/seed.ts`), con roles y permisos. La base de datos real (Supabase) llega en la Fase 1.
 
-**Stack:** Next.js 14 (App Router) · React 18 · TypeScript · Tailwind CSS · shadcn/ui ·
+**Stack:** Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS · shadcn/ui ·
 Recharts · TanStack Table · zod · Vitest · Supabase (PostgreSQL) · Docker (Coolify).
 
 ## Rutas
@@ -113,15 +113,33 @@ Responde `202` con el documento normalizado (líneas, subtotales por tarifa de I
 
 Estados: `pendiente | enviado | aceptado | aceptado_con_notificaciones | rechazado | error`.
 
-## Inicio de sesión
+## Seguridad
 
-- Con `ADMIN_PASSWORD` definida, `/login` pide usuario y contraseña. El administrador entra
-  con el usuario `admin` y esa contraseña.
-- El administrador asigna la contraseña de cada persona en **Usuarios y roles**. Cada una entra
-  con su correo (columna `correo` de la pestaña Usuarios). Se guardan cifradas con scrypt.
-- La sesión es una cookie firmada con `SESSION_SECRET` (o, si falta, derivada de
-  `ADMIN_PASSWORD`) y dura 7 días.
-- Sin `ADMIN_PASSWORD` (uso local de prueba), `/login` deja elegir un rol sin contraseña.
+Capas, de afuera hacia adentro:
+
+1. **Middleware** (`src/middleware.ts`): sin cookie de sesión solo se ve `/login`; política de
+   contenido con un pase (nonce) por respuesta. El resto de encabezados está en `next.config.mjs`.
+2. **Ingreso** (`signIn` en `src/app/actions.ts`): contraseñas con scrypt, mínimo 12 caracteres, y
+   verificación en dos pasos opcional por persona (TOTP, `src/lib/totp.ts`). Cada intento se anota
+   antes de revisarlo: 8 fallidos desde una misma dirección en 15 minutos la frenan.
+3. **Sesión** (`src/lib/session.ts`): cookie firmada con `SESSION_SECRET`, 12 horas. Cambiar la
+   contraseña, el rol o los dos pasos cierra las sesiones abiertas.
+4. **Permisos**: cada página y cada acción los revisa en el servidor (`src/lib/permissions.ts`).
+5. **Registro**: pestaña **Seguridad** de la hoja; lo último se ve en **Usuarios y roles**.
+
+Con datos reales siempre se exige contraseña, aunque falten variables. Solo la maqueta con datos
+de prueba y sin `ADMIN_PASSWORD` deja elegir un rol.
+
+**Primer ingreso:** usuario `admin` con `ADMIN_PASSWORD`. Deja de servir cuando el administrador
+tiene su propia contraseña en la hoja.
+
+**Recuperar el acceso** (pestaña Usuarios de la hoja): borrar `dos_pasos` quita la verificación en
+dos pasos; borrar `clave_cifrada` del administrador vuelve a habilitar `ADMIN_PASSWORD`. Por eso,
+quien pueda editar la hoja controla la plataforma: no la compartas.
+
+**No cambies `SESSION_SECRET`** sin desactivar antes los dos pasos: también los cifra.
+
+Mantenimiento: `npm audit --omit=dev` una vez al mes; las fallas de Next.js se publican seguido.
 
 ## Datos reales en Google Sheets
 

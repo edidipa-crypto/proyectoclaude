@@ -13,7 +13,8 @@ function safeEqual(a: string, b: string) {
  */
 export function requireSecret(provided: string | null, expected: string | undefined, envName: string) {
   if (!expected) {
-    return NextResponse.json({ error: `Servidor sin configurar: falta ${envName}` }, { status: 500 });
+    console.warn(`API desactivada: falta ${envName}`);
+    return NextResponse.json({ error: "No encontrado" }, { status: 404 });
   }
   if (!provided || !safeEqual(provided, expected)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });

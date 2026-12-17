@@ -14,7 +14,8 @@ import { cn, formatCOP } from "@/lib/utils";
 
 export const metadata = { title: "Clientes y vehículos · DieselPro" };
 
-export default async function ClientsPage({ searchParams }: { searchParams: { q?: string } }) {
+export default async function ClientsPage(props: { searchParams: Promise<{ q?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await userWithAccess("clients");
   if (!user) return <NoAccess />;
   const q = (searchParams.q ?? "").trim().toLowerCase();

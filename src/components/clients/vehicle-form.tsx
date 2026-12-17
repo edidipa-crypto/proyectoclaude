@@ -1,28 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { useFormState } from "react-dom";
 
-import { saveVehicle, type FormState } from "@/app/actions";
-import { Field, NativeSelect, SubmitButton } from "@/components/forms/field";
+import { saveVehicle } from "@/app/actions";
+import { Field, NativeSelect, SubmitButton, useServerForm } from "@/components/forms/field";
 import { Input } from "@/components/ui/input";
 import { fieldErrors, VEHICLE_TYPES, vehicleSchema } from "@/lib/validation";
 
 export function VehicleForm({ clientId }: { clientId: string }) {
-  const [state, action] = useFormState<FormState, FormData>(saveVehicle, {});
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+  const { state, pending, form } = useServerForm(saveVehicle, {}, validate);
   const [type, setType] = useState<string>("Tractocamión");
   const errors = { ...state.errors, ...clientErrors };
   const isMachine = type === "Maquinaria";
 
-  function validate(e: React.FormEvent<HTMLFormElement>) {
-    const parsed = vehicleSchema.safeParse(Object.fromEntries(new FormData(e.currentTarget)));
+  function validate(data: FormData) {
+    const parsed = vehicleSchema.safeParse(Object.fromEntries(data));
     setClientErrors(parsed.success ? {} : fieldErrors(parsed.error));
-    if (!parsed.success) e.preventDefault();
+    return parsed.success;
   }
 
   return (
-    <form action={action} onSubmit={validate} className="grid gap-4" noValidate>
+    <form {...form} className="grid gap-4" noValidate>
       {state.message && <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{state.message}</p>}
       <input type="hidden" name="clientId" value={clientId} />
       <div className="grid gap-4 sm:grid-cols-2">
@@ -55,7 +54,7 @@ export function VehicleForm({ clientId }: { clientId: string }) {
         </Field>
       </div>
       <div className="flex justify-end">
-        <SubmitButton>Guardar vehículo</SubmitButton>
+        <SubmitButton pending={pending}>Guardar vehículo</SubmitButton>
       </div>
     </form>
   );

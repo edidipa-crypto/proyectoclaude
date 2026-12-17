@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Fuel, LogOut, Menu, X } from "lucide-react";
+import { Fuel, LogOut, Menu, ShieldCheck, X } from "lucide-react";
 
 import { signOut } from "@/app/actions";
 import { NAV_ITEMS } from "@/lib/navigation";
@@ -63,14 +63,19 @@ function UserBox({ user, realData }: { user: { name: string; role: string }; rea
           <p className="truncate text-sm font-medium text-white">{user.name}</p>
           <p className="text-xs text-sidebar-foreground/60">{user.role}</p>
         </div>
+        <Button asChild variant="ghost" size="icon" className="ml-auto text-sidebar-foreground/70 hover:bg-white/10 hover:text-white">
+          <Link href="/security" aria-label="Mi seguridad" title="Mi seguridad: contraseña y verificación en dos pasos">
+            <ShieldCheck />
+          </Link>
+        </Button>
         <form action={signOut}>
           <Button
             type="submit"
             variant="ghost"
             size="icon"
             className="text-sidebar-foreground/70 hover:bg-white/10 hover:text-white"
-            aria-label="Cambiar de usuario"
-            title="Cambiar de usuario"
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
           >
             <LogOut />
           </Button>

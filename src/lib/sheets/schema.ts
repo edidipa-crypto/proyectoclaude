@@ -40,6 +40,8 @@ export const TABLES = {
       ["id", "id", "text"], ["nombre", "name", "text"], ["correo", "email", "text"], ["rol", "role", "text"], ["telefono", "phone", "text"], ["activo", "active", "bool"],
       // Contraseña cifrada: la asigna el administrador desde la herramienta; no se edita a mano.
       ["clave_cifrada", "passwordHash", "optText"],
+      // Verificación en dos pasos, también cifrada. Borrar la celda la desactiva (celular perdido).
+      ["dos_pasos", "totpSecret", "optText"],
     ],
   },
   clients: {

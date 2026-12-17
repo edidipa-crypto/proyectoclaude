@@ -15,7 +15,8 @@ import { can } from "@/lib/permissions";
 import { userWithAccess } from "@/lib/session";
 import { formatCOP, formatDate } from "@/lib/utils";
 
-export default async function VehiclePage({ params }: { params: { id: string } }) {
+export default async function VehiclePage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await userWithAccess("clients");
   if (!user) return <NoAccess />;
   const vehicle = await getVehicle(params.id);

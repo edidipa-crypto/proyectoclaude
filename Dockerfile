@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 # ============================================================================
-# DieselPro · Next.js 14 (standalone) — imagen multi-stage para Railway / Coolify
+# DieselPro · Next.js 15 (standalone) — imagen multi-stage para Railway / Coolify
 # ============================================================================
 ARG NODE_VERSION=20-alpine
 

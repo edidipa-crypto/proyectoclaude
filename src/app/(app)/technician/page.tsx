@@ -17,7 +17,8 @@ export const metadata = { title: "Mis trabajos · DieselPro" };
 
 const ORDER: WorkOrderStatus[] = ["en_reparacion", "aprobada", "diagnostico", "recibida", "esperando_repuestos", "en_tercero", "cotizada", "lista"];
 
-export default async function TechnicianPage({ searchParams }: { searchParams: { tecnico?: string } }) {
+export default async function TechnicianPage(props: { searchParams: Promise<{ tecnico?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await userWithAccess("technician");
   if (!user) return <NoAccess />;
   const [records, vehicles, clients, users] = await Promise.all([getWorkOrderRecords(), getVehicles(), getClients(), getUsers()]);

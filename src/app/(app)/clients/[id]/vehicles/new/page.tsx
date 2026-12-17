@@ -10,7 +10,8 @@ import { userWithAccess } from "@/lib/session";
 
 export const metadata = { title: "Nuevo vehículo · DieselPro" };
 
-export default async function NewVehiclePage({ params }: { params: { id: string } }) {
+export default async function NewVehiclePage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await userWithAccess("work-orders");
   if (!user) return <NoAccess />;
   const client = await getClient(params.id);

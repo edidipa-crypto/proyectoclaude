@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useFormState } from "react-dom";
 
-import { saveWorkOrder, type FormState } from "@/app/actions";
-import { Field, NativeSelect, SubmitButton } from "@/components/forms/field";
+import { saveWorkOrder } from "@/app/actions";
+import { Field, NativeSelect, SubmitButton, useServerForm } from "@/components/forms/field";
 import { Input } from "@/components/ui/input";
 import { WORK_ORDER_PRIORITY } from "@/lib/constants";
 import { fieldErrors, newWorkOrderSchema } from "@/lib/validation";
@@ -17,21 +16,21 @@ export interface VehicleOption {
 }
 
 export function NewWorkOrderForm({ vehicles, technicians, initialVehicle }: { vehicles: VehicleOption[]; technicians: { id: string; name: string }[]; initialVehicle?: string }) {
-  const [state, action] = useFormState<FormState, FormData>(saveWorkOrder, {});
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+  const { state, pending, form } = useServerForm(saveWorkOrder, {}, validate);
   const [vehicleId, setVehicleId] = useState(initialVehicle ?? "");
   const errors = { ...state.errors, ...clientErrors };
   const vehicle = vehicles.find((v) => v.id === vehicleId);
 
   // Se valida primero en el navegador con el mismo esquema que usa el servidor.
-  function validate(e: React.FormEvent<HTMLFormElement>) {
-    const parsed = newWorkOrderSchema.safeParse(Object.fromEntries(new FormData(e.currentTarget)));
+  function validate(data: FormData) {
+    const parsed = newWorkOrderSchema.safeParse(Object.fromEntries(data));
     setClientErrors(parsed.success ? {} : fieldErrors(parsed.error));
-    if (!parsed.success) e.preventDefault();
+    return parsed.success;
   }
 
   return (
-    <form action={action} onSubmit={validate} className="grid gap-4" noValidate>
+    <form {...form} className="grid gap-4" noValidate>
       {state.message && <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{state.message}</p>}
       <Field id="vehicleId" label="Vehículo" error={errors.vehicleId}>
         <NativeSelect id="vehicleId" name="vehicleId" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} invalid={!!errors.vehicleId}>
@@ -82,7 +81,7 @@ export function NewWorkOrderForm({ vehicles, technicians, initialVehicle }: { ve
         />
       </Field>
       <div className="flex justify-end">
-        <SubmitButton>Abrir orden de trabajo</SubmitButton>
+        <SubmitButton pending={pending}>Abrir orden de trabajo</SubmitButton>
       </div>
     </form>
   );

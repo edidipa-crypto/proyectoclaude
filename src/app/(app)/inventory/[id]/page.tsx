@@ -19,7 +19,8 @@ const MOVEMENT = {
   ajuste: { label: "Ajuste", variant: "warning" },
 } as const;
 
-export default async function InventoryItemPage({ params }: { params: { id: string } }) {
+export default async function InventoryItemPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await userWithAccess("inventory");
   if (!user) return <NoAccess />;
   const found = await getInventoryItem(params.id);

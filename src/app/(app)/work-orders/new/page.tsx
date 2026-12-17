@@ -8,7 +8,8 @@ import { userWithAccess } from "@/lib/session";
 
 export const metadata = { title: "Nueva OT · DieselPro" };
 
-export default async function NewWorkOrderPage({ searchParams }: { searchParams: { vehicle?: string } }) {
+export default async function NewWorkOrderPage(props: { searchParams: Promise<{ vehicle?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await userWithAccess("work-orders");
   if (!user) return <NoAccess />;
   const [vehicles, clients, users] = await Promise.all([getVehicles(), getClients(), getUsers()]);

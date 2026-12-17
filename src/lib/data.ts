@@ -2,9 +2,9 @@ import { computeKardex, computeTotals, daysOverdue, outstanding } from "@/lib/mo
 import { lastMonths, monthLabel, monthOf, todayBogota } from "@/lib/dates";
 import { createSeed, type Database } from "@/lib/seed";
 import { sheetsConfig } from "@/lib/sheets/client";
-import { appendRows, loadDatabase, updateRow } from "@/lib/sheets/store";
+import { appendRows, invalidate, loadDatabase, updateRow } from "@/lib/sheets/store";
 import { formatNit } from "@/lib/validation";
-import type { Client, MonthlyFinancials, Vehicle, WorkOrder, WorkOrderPriority, WorkOrderRecord, WorkOrderStatus } from "@/types";
+import type { AppUser, Client, MonthlyFinancials, Vehicle, WorkOrder, WorkOrderPriority, WorkOrderRecord, WorkOrderStatus } from "@/types";
 
 // ---------------------------------------------------------------------------
 // Capa de acceso a datos. Dos modos:
@@ -46,13 +46,16 @@ export async function findUserByEmail(email: string) {
   return (await db()).users.find((u) => u.email.trim().toLowerCase() === wanted);
 }
 
-export async function setUserPassword(userId: string, passwordHash: string) {
-  const d = await db();
-  const user = d.users.find((u) => u.id === userId);
-  if (!user) throw new Error("Usuario no encontrado");
+/** Cambia la contraseña cifrada o la clave del segundo paso; `undefined` borra el dato. Devuelve el usuario como quedó. */
+export async function updateUserSecurity(userId: string, change: Partial<Pick<AppUser, "passwordHash" | "totpSecret">>): Promise<AppUser> {
   const config = sheetsConfig();
-  if (config) await updateRow(config, "users", { ...user, passwordHash } as unknown as Plain & { id: string });
-  else user.passwordHash = passwordHash;
+  if (config) invalidate(); // se reescribe la fila entera: hay que partir de lo último que dice la hoja
+  const user = (await db()).users.find((u) => u.id === userId);
+  if (!user) throw new Error("Usuario no encontrado");
+  const updated = { ...user, ...change };
+  if (config) await updateRow(config, "users", updated as unknown as Plain & { id: string });
+  else Object.assign(user, change);
+  return updated;
 }
 
 // --- Clientes y vehículos --------------------------------------------------------

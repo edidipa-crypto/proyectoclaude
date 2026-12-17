@@ -16,7 +16,8 @@ import { can } from "@/lib/permissions";
 import { requireUser } from "@/lib/session";
 import { formatCOP, formatDate, formatDateTime } from "@/lib/utils";
 
-export default async function WorkOrderPage({ params }: { params: { id: string } }) {
+export default async function WorkOrderPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await requireUser();
   const wo = await getWorkOrder(params.id);
   if (!wo) notFound();

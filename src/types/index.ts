@@ -15,6 +15,8 @@ export interface AppUser {
   active: boolean;
   /** Contraseña cifrada (scrypt); nunca se envía al navegador */
   passwordHash?: string;
+  /** Clave de la verificación en dos pasos, cifrada; nunca se envía al navegador */
+  totpSecret?: string;
 }
 
 // --- Clientes y vehículos ----------------------------------------------------

@@ -1,30 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { useFormState } from "react-dom";
 
-import { saveClient, type FormState } from "@/app/actions";
-import { Field, NativeSelect, SubmitButton } from "@/components/forms/field";
+import { saveClient } from "@/app/actions";
+import { Field, NativeSelect, SubmitButton, useServerForm } from "@/components/forms/field";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { clientSchema, fieldErrors, nitCheckDigit } from "@/lib/validation";
 
 export function ClientForm() {
-  const [state, action] = useFormState<FormState, FormData>(saveClient, {});
   const [clientErrors, setClientErrors] = useState<Record<string, string>>({});
+  const { state, pending, form } = useServerForm(saveClient, {}, validate);
   const [kind, setKind] = useState<"empresa" | "persona">("empresa");
   const [idNumber, setIdNumber] = useState("");
   const errors = { ...state.errors, ...clientErrors };
   const isCompany = kind === "empresa";
 
-  function validate(e: React.FormEvent<HTMLFormElement>) {
-    const parsed = clientSchema.safeParse(Object.fromEntries(new FormData(e.currentTarget)));
+  function validate(data: FormData) {
+    const parsed = clientSchema.safeParse(Object.fromEntries(data));
     setClientErrors(parsed.success ? {} : fieldErrors(parsed.error));
-    if (!parsed.success) e.preventDefault();
+    return parsed.success;
   }
 
   return (
-    <form action={action} onSubmit={validate} className="grid gap-4" noValidate>
+    <form {...form} className="grid gap-4" noValidate>
       {state.message && <p className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">{state.message}</p>}
       <fieldset>
         <legend className="mb-2 text-sm font-medium">Tipo de cliente</legend>
@@ -86,7 +85,7 @@ export function ClientForm() {
         </Field>
       </div>
       <div className="flex justify-end">
-        <SubmitButton>Guardar cliente</SubmitButton>
+        <SubmitButton pending={pending}>Guardar cliente</SubmitButton>
       </div>
     </form>
   );
