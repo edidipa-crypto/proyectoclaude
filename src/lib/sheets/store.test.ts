@@ -42,7 +42,8 @@ function fakeFetch(url: string, init: { method?: string; body?: string } = {}) {
   }
   if (init.method === "PUT") {
     const row = Number(decodeURIComponent(range).match(/!A(\d+)/)![1]);
-    grid[row - 1] = body.values[0];
+    // Igual que Google: una celda null conserva lo que tenía
+    grid[row - 1] = body.values[0].map((v: unknown, i: number) => (v === null ? grid[row - 1]?.[i] : v));
     return json({});
   }
   // Lectura de una columna (por ejemplo la de ids)
@@ -96,5 +97,23 @@ describe("datos reales en Google Sheets (simulado)", () => {
     expect(saved?.history.map((h) => h.status)).toEqual(["recibida", "diagnostico"]);
     expect(saved?.history[1].note).toBe("Se revisan inyectores");
     expect(sheets.get("OTs")).toHaveLength(2); // encabezado + 1 OT, actualizada en su misma fila
+  });
+
+  it("crea y edita usuarios sin borrar su contraseña ni las columnas propias del taller", async () => {
+    const data = await import("@/lib/data");
+    const { invalidate } = await import("./store");
+    const created = await data.createUser({ name: "Ayudante", email: "ayudante@example.com", phone: "", role: "tecnico", active: true });
+    await data.updateUser(created.id, { passwordHash: "scrypt2$a$b" });
+
+    const grid = sheets.get("Usuarios")!;
+    const row = grid.findIndex((r) => r[0] === created.id);
+    const own = grid[0].push("turno") - 1; // columna que el dueño agregó a mano
+    grid[row][own] = "mañana";
+    invalidate();
+
+    await data.updateUser(created.id, { name: "Ayudante Uno", role: "asesor", active: false });
+    invalidate();
+    expect(await data.getUser(created.id)).toMatchObject({ name: "Ayudante Uno", role: "asesor", active: false, email: "ayudante@example.com", passwordHash: "scrypt2$a$b" });
+    expect(sheets.get("Usuarios")![row][own]).toBe("mañana");
   });
 });

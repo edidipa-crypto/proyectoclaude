@@ -46,8 +46,16 @@ export async function findUserByEmail(email: string) {
   return (await db()).users.find((u) => u.email.trim().toLowerCase() === wanted);
 }
 
-/** Cambia la contraseña cifrada o la clave del segundo paso; `undefined` borra el dato. Devuelve el usuario como quedó. */
-export async function updateUserSecurity(userId: string, change: Partial<Pick<AppUser, "passwordHash" | "totpSecret">>): Promise<AppUser> {
+export async function createUser(data: Omit<AppUser, "id">) {
+  const user: AppUser = { ...data, id: newId("u") };
+  const config = sheetsConfig();
+  if (config) await appendRows(config, "users", [user as unknown as Plain]);
+  else (await db()).users.push(user);
+  return user;
+}
+
+/** Cambia datos de un usuario; `undefined` borra el dato. Devuelve el usuario como quedó. */
+export async function updateUser(userId: string, change: Partial<Omit<AppUser, "id">>): Promise<AppUser> {
   const config = sheetsConfig();
   if (config) invalidate(); // se reescribe la fila entera: hay que partir de lo último que dice la hoja
   const user = (await db()).users.find((u) => u.id === userId);

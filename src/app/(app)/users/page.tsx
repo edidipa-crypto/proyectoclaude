@@ -1,11 +1,11 @@
-import { Check, Minus } from "lucide-react";
+import Link from "next/link";
+import { Check, Minus, Pencil, UserPlus } from "lucide-react";
 
-import { resetTwoFactor } from "@/app/actions";
 import { ActivityLog } from "@/components/auth/activity-log";
-import { SetPasswordForm } from "@/components/auth/set-password-form";
 import { NoAccess } from "@/components/layout/no-access";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getUsers } from "@/lib/data";
@@ -27,7 +27,17 @@ export default async function UsersPage() {
 
   return (
     <>
-      <PageHeader title="Usuarios y roles" description="Quién entra al sistema y qué puede ver cada rol." />
+      <PageHeader
+        title="Usuarios y roles"
+        description="Quién entra al sistema y qué puede ver cada rol."
+        actions={
+          <Button asChild>
+            <Link href="/users/new">
+              <UserPlus /> Nuevo usuario
+            </Link>
+          </Button>
+        }
+      />
       <section className="grid gap-4 xl:grid-cols-2">
         <Card className="xl:col-span-2">
           <CardHeader>
@@ -42,47 +52,39 @@ export default async function UsersPage() {
                   <TableHead>Contraseña</TableHead>
                   <TableHead>Dos pasos</TableHead>
                   <TableHead>Estado</TableHead>
+                  <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {users.map((u) => (
                   <TableRow key={u.id}>
                     <TableCell>
-                      <p className="font-medium">{u.name}</p>
-                      <p className="text-xs text-muted-foreground">{u.email || "Sin correo (es su usuario para entrar)"}</p>
+                      <Link href={`/users/${u.id}`} className="font-medium text-primary hover:underline">
+                        {u.name}
+                      </Link>
+                      <p className="text-xs text-muted-foreground">{u.email || "Sin correo: todavía no puede entrar"}</p>
+                      {u.phone && <p className="text-xs text-muted-foreground">{u.phone}</p>}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{ROLE_LABEL[u.role]}</TableCell>
                     <TableCell>{u.passwordHash ? <Badge variant="success">Asignada</Badge> : <Badge variant="outline">Sin asignar</Badge>}</TableCell>
                     <TableCell>
                       {u.totpSecret ? <Badge variant="success">Activa</Badge> : <Badge variant="outline">No</Badge>}
-                      {u.totpSecret && u.id !== user.id && (
-                        <form action={resetTwoFactor}>
-                          <input type="hidden" name="userId" value={u.id} />
-                          <button type="submit" className="mt-1 whitespace-nowrap text-xs text-primary hover:underline">
-                            Perdió el celular: quitar
-                          </button>
-                        </form>
-                      )}
                     </TableCell>
                     <TableCell>{u.active ? <Badge variant="success">Activo</Badge> : <Badge variant="outline">Inactivo</Badge>}</TableCell>
+                    <TableCell className="text-right">
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/users/${u.id}`} aria-label={`Editar a ${u.name}`}>
+                          <Pencil /> Editar
+                        </Link>
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>Asignar o cambiar contraseña</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SetPasswordForm users={users.filter((u) => u.active && u.id !== user.id).map((u) => ({ id: u.id, label: `${u.name} · ${ROLE_LABEL[u.role]}` }))} />
-            <p className="mt-4 text-xs text-muted-foreground">
-              Cada persona entra con su <strong>correo</strong> y la contraseña que le asignes aquí. Tu propia contraseña se cambia en <strong>Mi seguridad</strong>, el escudo junto a tu nombre.
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
+        <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle>Permisos por rol</CardTitle>
           </CardHeader>
@@ -127,7 +129,7 @@ export default async function UsersPage() {
         </Card>
       </section>
       <p className="text-xs text-muted-foreground">
-        El técnico también puede abrir las OTs que tiene asignadas. Para agregar personas, cambiar su rol, correo o desactivarlas, edita la pestaña Usuarios de la hoja de Google.
+        El técnico también puede abrir las OTs que tiene asignadas. Cuando alguien deja el taller, márcalo como inactivo en vez de borrarlo: así se conserva su historial.
       </p>
     </>
   );

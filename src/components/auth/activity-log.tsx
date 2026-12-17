@@ -10,6 +10,8 @@ const LABEL: Record<SecurityEventType, string> = {
   salida: "Cerró sesión",
   cambio_clave: "Cambió su contraseña",
   clave_asignada: "Asignó una contraseña",
+  usuario_creado: "Creó un usuario",
+  usuario_editado: "Editó un usuario",
   dos_pasos_activado: "Activó los dos pasos",
   dos_pasos_desactivado: "Quitó los dos pasos",
   carga_datos: "Cargó datos desde archivo",

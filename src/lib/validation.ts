@@ -68,6 +68,15 @@ export const newWorkOrderSchema = z.object({
   symptoms: z.string().trim().min(5, "Describe lo que reporta el cliente (mínimo 5 letras)").max(500),
 });
 
+export const userSchema = z.object({
+  userId: z.string().optional(),
+  name: required("El nombre").max(120, "Máximo 120 letras"),
+  email: z.union([z.literal(""), z.string().trim().toLowerCase().max(120).email("Correo no válido")]),
+  phone: z.string().trim().regex(/^$|^3\d{9}$|^60\d{8}$/, "Celular de 10 dígitos (3xx) o fijo 60x"),
+  role: z.enum(["admin", "asesor", "tecnico", "contabilidad"], "Elige el rol"),
+  active: z.enum(["SI", "NO"]).transform((v) => v === "SI"),
+});
+
 export type ClientInput = z.infer<typeof clientSchema>;
 export type NewWorkOrderInput = z.infer<typeof newWorkOrderSchema>;
 

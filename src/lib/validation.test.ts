@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { addDays, daysBetween, lastMonths, todayBogota } from "./dates";
-import { clientSchema, formatNit, newWorkOrderSchema, nitCheckDigit, PLATE_PATTERN } from "./validation";
+import { userSchema, clientSchema, formatNit, newWorkOrderSchema, nitCheckDigit, PLATE_PATTERN } from "./validation";
 
 describe("nitCheckDigit", () => {
   it("coincide con NITs conocidos", () => {
@@ -75,5 +75,16 @@ describe("fechas en Bogotá", () => {
     expect(addDays("2026-01-30", 3)).toBe("2026-02-02");
     expect(daysBetween("2026-01-01", "2026-03-01")).toBe(59);
     expect(lastMonths("2026-02-15", 3)).toEqual(["2025-12", "2026-01", "2026-02"]);
+  });
+});
+
+describe("usuario", () => {
+  const base = { name: "Ana", email: " Ana@Example.com ", phone: "", role: "asesor", active: "SI" };
+  it("acepta datos normales y deja el correo en minúsculas", () => {
+    expect(userSchema.parse(base)).toMatchObject({ email: "ana@example.com", active: true });
+    expect(userSchema.parse({ ...base, email: "", active: "NO" })).toMatchObject({ email: "", active: false });
+  });
+  it("rechaza roles inventados, correos y teléfonos no válidos", () => {
+    for (const bad of [{ role: "jefe" }, { email: "ana" }, { phone: "123" }, { name: " " }]) expect(userSchema.safeParse({ ...base, ...bad }).success).toBe(false);
   });
 });

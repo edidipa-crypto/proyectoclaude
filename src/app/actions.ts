@@ -9,6 +9,7 @@ import { z } from "zod";
 import {
   changeWorkOrderStatus,
   createClient,
+  createUser,
   createVehicle,
   createWorkOrder,
   findUserByEmail,
@@ -20,15 +21,15 @@ import {
   getVehicles,
   getWorkOrder,
   saveImported,
-  updateUserSecurity,
+  updateUser,
 } from "@/lib/data";
 import { MAX_ROWS, planImport } from "@/lib/import";
 import { hashPassword, MAX_PASSWORD_LENGTH, safeEqual, verifyPassword, weakPassword } from "@/lib/password";
-import { can, HOME_BY_ROLE, NEXT_STATUSES, technicianCanMoveTo } from "@/lib/permissions";
+import { can, HOME_BY_ROLE, NEXT_STATUSES, ROLE_LABEL, technicianCanMoveTo } from "@/lib/permissions";
 import { audit, beginLoginAttempt } from "@/lib/security-log";
 import { currentUser, endSession, passwordLoginEnabled, serverSecret, startSession } from "@/lib/session";
 import { newTotpSecret, openSecret, sealSecret, totpUri, verifyTotp } from "@/lib/totp";
-import { clientSchema, fieldErrors, newWorkOrderSchema, vehicleSchema } from "@/lib/validation";
+import { clientSchema, fieldErrors, newWorkOrderSchema, userSchema, vehicleSchema } from "@/lib/validation";
 import type { AppUser, WorkOrderStatus } from "@/types";
 
 const importSchema = z.object({
@@ -177,6 +178,46 @@ export async function signOut() {
   redirect("/login");
 }
 
+/** El administrador crea una persona o cambia sus datos y su rol. */
+export async function saveUser(_prev: FormState, formData: FormData): Promise<FormState> {
+  const admin = await currentUser();
+  if (!admin || !can(admin.role, "users")) return { message: "No tienes permiso para editar usuarios." };
+  const parsed = userSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { errors: fieldErrors(parsed.error) };
+  const { userId, ...data } = parsed.data;
+
+  let createdId: string;
+  try {
+    const before = userId ? await getUser(userId) : undefined;
+    if (userId && !before) return { message: "Esa persona ya no está en la hoja." };
+    // Nadie se quita a sí mismo el rol ni se desactiva: siempre queda un administrador
+    if (before?.id === admin.id) Object.assign(data, { role: before.role, active: before.active });
+    const sameEmail = await findUserByEmail(data.email);
+    if (sameEmail && sameEmail.id !== before?.id) return { errors: { email: `Ese correo ya es de ${sameEmail.name}.` } };
+
+    if (before) {
+      const changes = [
+        before.name !== data.name && `nombre (antes ${before.name})`,
+        before.email !== data.email && `correo: ${before.email || "sin correo"} → ${data.email || "sin correo"}`,
+        before.phone !== data.phone && "teléfono",
+        before.role !== data.role && `rol: ${ROLE_LABEL[before.role]} → ${ROLE_LABEL[data.role]}`,
+        before.active !== data.active && (data.active ? "activado" : "desactivado"),
+      ].filter(Boolean);
+      if (changes.length === 0) return { ok: true, message: "No había cambios por guardar." };
+      await updateUser(before.id, data);
+      await audit("usuario_editado", admin.name, `${data.name}: ${changes.join(", ")}`);
+      revalidatePath("/", "layout");
+      return { ok: true, message: "Cambios guardados." };
+    }
+    createdId = (await createUser(data)).id;
+    await audit("usuario_creado", admin.name, `${data.name}, ${ROLE_LABEL[data.role]}`);
+  } catch (error) {
+    return saveError(error);
+  }
+  revalidatePath("/users", "layout");
+  redirect(`/users/${createdId}`);
+}
+
 /** El administrador asigna o cambia la contraseña de otra persona. */
 export async function setPassword(_prev: FormState, formData: FormData): Promise<FormState> {
   const admin = await currentUser();
@@ -186,16 +227,16 @@ export async function setPassword(_prev: FormState, formData: FormData): Promise
   const target = await getUser(userId);
   if (!target) return { message: "Elige la persona." };
   if (target.id === admin.id) return { errors: { userId: "La tuya se cambia en Mi seguridad (el escudo junto a tu nombre)." } };
-  if (!target.email.trim()) return { errors: { userId: "Esa persona no tiene correo; agrégalo en la pestaña Usuarios de la hoja: es su usuario para entrar." } };
+  if (!target.email.trim()) return { errors: { userId: "Esa persona no tiene correo; escríbelo y guárdalo arriba: es su usuario para entrar." } };
   const weak = weakPassword(password, target);
   if (weak) return { errors: { password: weak } };
   try {
-    await updateUserSecurity(userId, { passwordHash: await hashPassword(password) });
+    await updateUser(userId, { passwordHash: await hashPassword(password) });
   } catch (error) {
     return saveError(error);
   }
   await audit("clave_asignada", admin.name, `A ${target.name}`);
-  revalidatePath("/users");
+  revalidatePath("/users", "layout");
   return { ok: true, message: `Listo: ${target.name} ya puede entrar con ${target.email} y esa contraseña. Si tenía la sesión abierta, se cerró.` };
 }
 
@@ -205,9 +246,9 @@ export async function resetTwoFactor(formData: FormData) {
   if (!admin || !can(admin.role, "users")) return;
   const target = await getUser(String(formData.get("userId") ?? ""));
   if (!target?.totpSecret || target.id === admin.id) return;
-  await updateUserSecurity(target.id, { totpSecret: undefined });
+  await updateUser(target.id, { totpSecret: undefined });
   await audit("dos_pasos_desactivado", admin.name, `A ${target.name}`);
-  revalidatePath("/users");
+  revalidatePath("/users", "layout");
 }
 
 /** Vuelve a pedir la contraseña antes de un cambio delicado, con el mismo freno del ingreso. */
@@ -231,7 +272,7 @@ export async function changeMyPassword(_prev: FormState, formData: FormData): Pr
   try {
     const identity = await confirmIdentity(user, String(formData.get("current") ?? ""));
     if ("error" in identity) return identity.error;
-    const updated = await updateUserSecurity(user.id, { passwordHash: await hashPassword(password) });
+    const updated = await updateUser(user.id, { passwordHash: await hashPassword(password) });
     await audit("cambio_clave", user.name, "", identity.attempt);
     await startSession(updated); // las demás sesiones abiertas quedan cerradas; esta sigue
   } catch (error) {
@@ -273,7 +314,7 @@ export async function confirmTwoFactor(_prev: FormState, formData: FormData): Pr
   if (!secret) return { message: "La activación venció. Empieza de nuevo." };
   if (verifyTotp(secret, String(formData.get("code") ?? "")) === null) return { errors: { code: "Ese código no coincide. Escribe el que se ve en este momento." } };
   try {
-    const updated = await updateUserSecurity(user.id, { totpSecret: sealed });
+    const updated = await updateUser(user.id, { totpSecret: sealed });
     await audit("dos_pasos_activado", user.name);
     await startSession(updated);
   } catch (error) {
@@ -291,7 +332,7 @@ export async function disableTwoFactor(_prev: FormState, formData: FormData): Pr
     const identity = await confirmIdentity(user, String(formData.get("current") ?? ""));
     if ("error" in identity) return identity.error;
     if (!codeMatches(user, String(formData.get("code") ?? ""))) return { errors: { code: "Código incorrecto o ya usado." } };
-    const updated = await updateUserSecurity(user.id, { totpSecret: undefined });
+    const updated = await updateUser(user.id, { totpSecret: undefined });
     await audit("dos_pasos_desactivado", user.name, "", identity.attempt);
     await startSession(updated);
   } catch (error) {

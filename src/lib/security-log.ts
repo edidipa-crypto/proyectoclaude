@@ -19,6 +19,8 @@ export type SecurityEventType =
   | "salida"
   | "cambio_clave"
   | "clave_asignada"
+  | "usuario_creado"
+  | "usuario_editado"
   | "dos_pasos_activado"
   | "dos_pasos_desactivado"
   | "carga_datos"

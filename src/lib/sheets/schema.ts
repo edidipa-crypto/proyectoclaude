@@ -132,7 +132,8 @@ export const TABLES = {
 } as const satisfies Record<string, Table>;
 
 export type TableName = keyof typeof TABLES;
-export type Cell = string | number | boolean;
+/** null = no tocar la celda al actualizar una fila */
+export type Cell = string | number | boolean | null;
 export type TableRows = Record<TableName, Record<string, unknown>[]>;
 
 // --- Conversión celda <-> valor -------------------------------------------------
@@ -175,11 +176,14 @@ function setPath(obj: Record<string, unknown>, path: string, value: unknown) {
   target[keys.at(-1)!] = value;
 }
 
-/** Objeto → fila, en el orden de los encabezados que tenga la hoja. */
+/**
+ * Objeto → fila, en el orden de los encabezados que tenga la hoja. Las columnas que el taller
+ * agregó por su cuenta van en null: Google Sheets deja su contenido como estaba.
+ */
 export function toRow(table: Table, obj: Record<string, unknown>, headers: readonly string[] = table.columns.map((c) => c[0])): Cell[] {
   return headers.map((h) => {
     const col = table.columns.find((c) => c[0] === h);
-    return col ? encodeCell(getPath(obj, col[1]), col[2]) : "";
+    return col ? encodeCell(getPath(obj, col[1]), col[2]) : null;
   });
 }
 
