@@ -26,7 +26,8 @@ const ACCESS: Record<Role, Section[]> = {
   admin: ["dashboard", "technician", "work-orders", "clients", "inventory", "third-party", "billing", "receivables", "payables", "expenses", "users", "import", "rates", "costs"],
   asesor: ["work-orders", "rates", "clients", "inventory", "third-party"],
   tecnico: ["technician", "inventory"],
-  contabilidad: ["dashboard", "rates", "clients", "inventory", "third-party", "billing", "receivables", "payables", "expenses", "costs"],
+  // Ve toda la información del taller; usuarios y cargas de archivos quedan solo para el administrador
+  contabilidad: ["dashboard", "technician", "work-orders", "rates", "clients", "inventory", "third-party", "billing", "receivables", "payables", "expenses", "costs"],
 };
 
 export function can(role: Role, section: Section): boolean {
@@ -51,7 +52,7 @@ export const ROLE_DESCRIPTION: Record<Role, string> = {
   admin: "Ve todo: taller, inventario, finanzas y usuarios.",
   asesor: "Recibe vehículos, abre OTs, cotiza y entrega.",
   tecnico: "Ve solo sus OTs y reporta avance desde el celular.",
-  contabilidad: "Facturación, cartera, pagos, gastos y finanzas.",
+  contabilidad: "Ve toda la información: taller, finanzas, cartera y gastos. No administra usuarios.",
 };
 
 /** Siguientes pasos permitidos para cada estado de la OT. */

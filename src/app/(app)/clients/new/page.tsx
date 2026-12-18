@@ -9,7 +9,7 @@ export const metadata = { title: "Nuevo cliente · DieselPro" };
 
 export default async function NewClientPage() {
   const user = await userWithAccess("clients");
-  if (!user || user.role === "contabilidad") return <NoAccess />;
+  if (!user) return <NoAccess />;
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <BackLink href="/clients">Clientes y vehículos</BackLink>

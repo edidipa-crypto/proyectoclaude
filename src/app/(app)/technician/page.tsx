@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { WORK_ORDER_PRIORITY, WORK_ORDER_STATUS } from "@/lib/constants";
 import { getClients, getUsers, getVehicles, getWorkOrderRecords, today } from "@/lib/data";
 import { daysBetween } from "@/lib/dates";
+import { can } from "@/lib/permissions";
 import { userWithAccess } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import type { WorkOrderStatus } from "@/types";
@@ -23,9 +24,10 @@ export default async function TechnicianPage(props: { searchParams: Promise<{ te
   if (!user) return <NoAccess />;
   const [records, vehicles, clients, users] = await Promise.all([getWorkOrderRecords(), getVehicles(), getClients(), getUsers()]);
   // En el taller el dueño (administrador) también es técnico
-  const technicians = users.filter((u) => u.role === "tecnico" || u.role === "admin");
-  // El administrador ve sus propios trabajos y puede consultar los de cualquier técnico
-  const requested = user.role === "admin" ? technicians.find((t) => t.id === searchParams.tecnico) : undefined;
+  const technicians = users.filter((u) => (u.role === "tecnico" || u.role === "admin") && u.active);
+  // Quien maneja las OTs ve sus propios trabajos y puede consultar los de cualquier técnico
+  const canChoose = can(user.role, "work-orders");
+  const requested = canChoose ? technicians.find((t) => t.id === searchParams.tecnico) : undefined;
   const technician = requested ?? user;
   const technicianId = technician.id;
   const mine = records
@@ -35,7 +37,7 @@ export default async function TechnicianPage(props: { searchParams: Promise<{ te
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title="Mis trabajos" description={`${technician.name} · ${mine.length} vehículos asignados`} />
-      {user.role === "admin" && (
+      {canChoose && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Técnico">
           {technicians.map((t) => (
             <Button key={t.id} asChild size="sm" variant={t.id === technicianId ? "default" : "outline"}>

@@ -31,13 +31,11 @@ export default async function ClientsPage(props: { searchParams: Promise<{ q?: s
         title="Clientes y vehículos"
         description={`${clients.length} clientes · ${vehicles.length} vehículos y máquinas`}
         actions={
-          user.role !== "contabilidad" && (
-            <Button asChild>
-              <Link href="/clients/new">
-                <Plus /> Nuevo cliente
-              </Link>
-            </Button>
-          )
+          <Button asChild>
+            <Link href="/clients/new">
+              <Plus /> Nuevo cliente
+            </Link>
+          </Button>
         }
       />
       <form role="search" className="relative sm:max-w-sm">

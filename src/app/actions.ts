@@ -344,7 +344,7 @@ export async function disableTwoFactor(_prev: FormState, formData: FormData): Pr
 
 export async function saveClient(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await currentUser();
-  if (!user || !can(user.role, "clients") || user.role === "contabilidad") {
+  if (!user || !can(user.role, "clients")) {
     return { message: "No tienes permiso para crear clientes." };
   }
   const parsed = clientSchema.safeParse(Object.fromEntries(formData));
