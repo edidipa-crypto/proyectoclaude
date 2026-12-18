@@ -7,7 +7,7 @@ const sections = (role: Parameters<typeof can>[0]) => ALL.filter((s) => can(role
 
 describe("lo que ve cada rol", () => {
   it("el administrador ve todo", () => expect(sections("admin")).toEqual(ALL));
-  it("contabilidad ve toda la información, pero no administra usuarios ni carga archivos", () =>
-    expect(sections("contabilidad")).toEqual(ALL.filter((s) => s !== "import" && s !== "users")));
+  it("contabilidad ve toda la información y carga archivos, pero no administra usuarios", () =>
+    expect(sections("contabilidad")).toEqual(ALL.filter((s) => s !== "users")));
   it("el técnico solo ve sus trabajos y el inventario, sin costos", () => expect(sections("tecnico")).toEqual(["technician", "inventory"]));
 });
